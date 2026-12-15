@@ -217,7 +217,7 @@ SELECT is(
 -- guard must not care if an older client sends them as nulls).
 SELECT is(
   public.submission_payload_valid('edit', NULL,
-    '{"name":"Mean Streak","height_m":null,"proposed_manufacturers":null,"park_location":null}')::jsonb),
+    '{"name":"Mean Streak","height_m":null,"proposed_manufacturers":null,"park_location":null}'),
   true,
   'edit payload with explicit null keys passes'
 );
