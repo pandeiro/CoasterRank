@@ -196,7 +196,7 @@ SELECT is(
 -- Exact client minimal payload: all-optional-keys-as-nulls.
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
+    ('{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
     || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":null,"model":null,'
     || '"type":null,"opening_date":null,"park_location":null}')::jsonb),
   true,
@@ -206,7 +206,7 @@ SELECT is(
 -- Exact client payload with values filled and the two broken keys as nulls.
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":59.4,"speed_kmh":78.9,"length_m":1118,"inversions":0,"material":"wood",'
+    ('{"height_m":59.4,"speed_kmh":78.9,"length_m":1118,"inversions":0,"material":"wood",'
     || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":"operating",'
     || '"model":"Wood","type":"Wooden","opening_date":"1991-05-11","park_location":null}')::jsonb),
   true,
@@ -227,7 +227,7 @@ SELECT is(
 -- with 22023 (jsonb_array_length on the jsonb null scalar).
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
+    ('{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
     || '"manufacturer_ids":null,"proposed_manufacturers":[{"name":"Gerstlauer","position":0}]}')::jsonb),
   true,
   'manufacturer_ids null beside a proposals array passes (no 22023 crash)'
@@ -236,7 +236,7 @@ SELECT is(
 -- JSON null counts as absent INSIDE the location object too.
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":"120","speed_kmh":"110","length_m":"1500","inversions":"3","material":"steel",'
+    ('{"height_m":"120","speed_kmh":"110","length_m":"1500","inversions":"3","material":"steel",'
     || '"park_location":{"city":"Luna Park","lat":null,"lng":null}}')::jsonb),
   true,
   'park_location null coordinates count as absent'
@@ -246,7 +246,7 @@ SELECT is(
 -- fails the allowlist.
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"nickname":null}')::jsonb),
+    ('{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"nickname":null}')::jsonb),
   false,
   'unknown key riding as JSON null still fails'
 );
