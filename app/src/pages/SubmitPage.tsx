@@ -6,6 +6,7 @@ import ManufacturerMultiPicker from '../components/ManufacturerMultiPicker'
 import Toast from '../components/Toast'
 import { Button, fieldClassName, MessageState, Panel, selectClassName } from '../components/ui'
 import { useAuth } from '../lib/auth-context'
+import { friendlySubmissionError } from '../lib/submission-errors'
 import {
   capitalize,
   COASTER_STATUSES,
@@ -104,7 +105,9 @@ export default function SubmitPage() {
     },
     onError: (error) => {
       setToast({
-        message: error instanceof Error ? error.message : 'Failed to submit coaster',
+        message:
+          friendlySubmissionError(error) ??
+          (error instanceof Error ? error.message : 'Failed to submit coaster'),
         tone: 'error',
       })
     },

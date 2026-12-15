@@ -6,6 +6,7 @@ import ManufacturerMultiPicker from '../components/ManufacturerMultiPicker'
 import Toast from '../components/Toast'
 import { Button, fieldClassName, MessageState, Panel, selectClassName } from '../components/ui'
 import { useAuth } from '../lib/auth-context'
+import { friendlySubmissionError } from '../lib/submission-errors'
 import {
   COASTER_MATERIALS,
   COASTER_STATUSES,
@@ -111,7 +112,9 @@ export default function SuggestEditPage() {
     },
     onError: (error) => {
       setToast({
-        message: error instanceof Error ? error.message : 'Failed to submit suggestion',
+        message:
+          friendlySubmissionError(error) ??
+          (error instanceof Error ? error.message : 'Failed to submit suggestion'),
         tone: 'error',
       })
     },

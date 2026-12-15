@@ -328,6 +328,26 @@ describe('SubmitPage', () => {
     expect(await screen.findByText('too many pending submissions')).toBeInTheDocument()
   })
 
+  it('shows a friendly toast for a known constraint error', async () => {
+    const user = userEvent.setup()
+    mockConfirmed()
+    // PostgrestError shape — the raw message is cryptic, the friendly text is
+    // not (see #267 for how users first hit this).
+    vi.mocked(submitCoaster).mockRejectedValue({
+      code: '23514',
+      message:
+        'new row for relation "coaster_submissions" violates check constraint "coaster_submissions_payload_check"',
+    })
+    renderPage()
+
+    await user.type(await screen.findByLabelText(/coaster name/i), 'Mean Streak')
+    await user.type(screen.getByLabelText(/park name/i), 'Cedar Point')
+    await user.click(screen.getByRole('button', { name: /submit for review/i }))
+
+    expect(await screen.findByText(/rejected/i)).toBeInTheDocument()
+    expect(screen.queryByText(/violates check constraint/i)).not.toBeInTheDocument()
+  })
+
   it('blocks invalid stats at the schema gate without calling submit', async () => {
     const user = userEvent.setup()
     mockConfirmed()
