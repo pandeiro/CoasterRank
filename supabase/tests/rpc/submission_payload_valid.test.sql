@@ -9,7 +9,7 @@
 
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(31);
 
 -- Fixture for the constraint-binding checks -----------------------------------
 INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -185,13 +185,91 @@ SELECT is(
   'non-object envelope fails'
 );
 
--- Constraint binding ----------------------------------------------------------------------------
+-- Regression for #267: the /submit client sends the optional
+-- manufacturer/location keys ALWAYS present, riding as explicit JSON nulls
+-- when empty (SubmitPage + serializeManufacturerPicks). The 20260912 body
+-- tested absence of those two keys with jsonb `->` (a jsonb null scalar is
+-- NOT SQL null), so every such submission failed the CHECK with 23514 —
+-- while validateNewSubmission (client) passed it. These cases pin the real
+-- client wire shape.
+
+-- Exact client minimal payload: all-optional-keys-as-nulls.
+SELECT is(
+  public.submission_payload_valid('new', NULL,
+    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
+    || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":null,"model":null,'
+    || '"type":null,"opening_date":null,"park_location":null}'),
+  true,
+  'exact client minimal payload (explicit null keys) passes'
+);
+
+-- Exact client payload with values filled and the two broken keys as nulls.
+SELECT is(
+  public.submission_payload_valid('new', NULL,
+    '{"height_m":59.4,"speed_kmh":78.9,"length_m":1118,"inversions":0,"material":"wood",'
+    || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":"operating",'
+    || '"model":"Wood","type":"Wooden","opening_date":"1991-05-11","park_location":null}'),
+  true,
+  'client payload with values + explicit null lineage/location keys passes'
+);
+
+-- Same shape on an edit diff (SuggestEditPage omits unchanged keys, but the
+-- guard must not care if an older client sends them as nulls).
+SELECT is(
+  public.submission_payload_valid('edit', NULL,
+    '{"name":"Mean Streak","height_m":null,"proposed_manufacturers":null,"park_location":null}'),
+  true,
+  'edit payload with explicit null keys passes'
+);
+
+-- Picking only PROPOSED manufacturers sends manufacturer_ids: null next to a
+-- non-null proposed_manufacturers array — the 20260912 body crashed here
+-- with 22023 (jsonb_array_length on the jsonb null scalar).
+SELECT is(
+  public.submission_payload_valid('new', NULL,
+    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
+    || '"manufacturer_ids":null,"proposed_manufacturers":[{"name":"Gerstlauer","position":0}]}'),
+  true,
+  'manufacturer_ids null beside a proposals array passes (no 22023 crash)'
+);
+
+-- JSON null counts as absent INSIDE the location object too.
+SELECT is(
+  public.submission_payload_valid('new', NULL,
+    '{"height_m":"120","speed_kmh":"110","length_m":"1500","inversions":"3","material":"steel",'
+    || '"park_location":{"city":"Luna Park","lat":null,"lng":null}}'),
+  true,
+  'park_location null coordinates count as absent'
+);
+
+-- Shape strictness is NOT relaxed: an unknown key riding as JSON null still
+-- fails the allowlist.
+SELECT is(
+  public.submission_payload_valid('new', NULL,
+    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"nickname":null}'),
+  false,
+  'unknown key riding as JSON null still fails'
+);
+
+-- Constraint binding -----------------------------------------------------------------------------
+
+-- End-to-end: the exact minimal client row inserts through the payload CHECK.
+SELECT lives_ok(
+  $$ INSERT INTO public.coaster_submissions (coaster_name, park_name, submitted_by, kind, suggested_fields)
+     VALUES ('Mean Streak', 'Cedar Point', '80808080-8080-4808-8808-808080808080', 'new',
+       '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"manufacturer_ids":null,"proposed_manufacturers":null,"status":null,"model":null,"type":null,"opening_date":null,"park_location":null}') $$,
+  'the exact /submit client payload inserts through the payload CHECK'
+);
+
+-- And the pre-existing filled-shape row keeps inserting as before.
 SELECT lives_ok(
   $$ INSERT INTO public.coaster_submissions (coaster_name, park_name, submitted_by, kind, suggested_fields)
      VALUES ('Test Coaster', 'Test Park', '80808080-8080-4808-8808-808080808080', 'new',
        '{"height_m":"120","speed_kmh":"110","length_m":"1500","inversions":"3","material":"steel"}') $$,
   'valid submission row inserts through the payload CHECK'
 );
+
+SELECT * FROM finish();
 
 SELECT throws_ok(
   $$ INSERT INTO public.coaster_submissions (coaster_name, park_name, submitted_by, kind, suggested_fields)

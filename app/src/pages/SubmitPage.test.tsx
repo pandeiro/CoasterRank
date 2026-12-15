@@ -160,9 +160,6 @@ describe('SubmitPage', () => {
           length_m: null,
           inversions: null,
           material: null,
-          manufacturer_ids: null,
-          proposed_manufacturers: null,
-          park_location: null,
           status: null,
           model: null,
           type: null,
@@ -313,7 +310,9 @@ describe('SubmitPage', () => {
       suggested_fields: { park_location: Record<string, unknown> | null }
     }
     expect(payload.park_id).toBe('p1')
-    expect(payload.suggested_fields.park_location).toBeNull()
+    // Empty manufacturer/location keys are omitted from the wire payload
+    // (#267) rather than sent as explicit JSON nulls.
+    expect(payload.suggested_fields.park_location).toBeUndefined()
   })
 
   it('shows an error toast when the insert fails', async () => {
