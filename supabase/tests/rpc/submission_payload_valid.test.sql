@@ -198,7 +198,7 @@ SELECT is(
   public.submission_payload_valid('new', NULL,
     '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
     || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":null,"model":null,'
-    || '"type":null,"opening_date":null,"park_location":null}'),
+    || '"type":null,"opening_date":null,"park_location":null}')::jsonb),
   true,
   'exact client minimal payload (explicit null keys) passes'
 );
@@ -208,7 +208,7 @@ SELECT is(
   public.submission_payload_valid('new', NULL,
     '{"height_m":59.4,"speed_kmh":78.9,"length_m":1118,"inversions":0,"material":"wood",'
     || '"manufacturer_ids":null,"proposed_manufacturers":null,"status":"operating",'
-    || '"model":"Wood","type":"Wooden","opening_date":"1991-05-11","park_location":null}'),
+    || '"model":"Wood","type":"Wooden","opening_date":"1991-05-11","park_location":null}')::jsonb),
   true,
   'client payload with values + explicit null lineage/location keys passes'
 );
@@ -217,7 +217,7 @@ SELECT is(
 -- guard must not care if an older client sends them as nulls).
 SELECT is(
   public.submission_payload_valid('edit', NULL,
-    '{"name":"Mean Streak","height_m":null,"proposed_manufacturers":null,"park_location":null}'),
+    '{"name":"Mean Streak","height_m":null,"proposed_manufacturers":null,"park_location":null}')::jsonb),
   true,
   'edit payload with explicit null keys passes'
 );
@@ -228,7 +228,7 @@ SELECT is(
 SELECT is(
   public.submission_payload_valid('new', NULL,
     '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,'
-    || '"manufacturer_ids":null,"proposed_manufacturers":[{"name":"Gerstlauer","position":0}]}'),
+    || '"manufacturer_ids":null,"proposed_manufacturers":[{"name":"Gerstlauer","position":0}]}')::jsonb),
   true,
   'manufacturer_ids null beside a proposals array passes (no 22023 crash)'
 );
@@ -237,7 +237,7 @@ SELECT is(
 SELECT is(
   public.submission_payload_valid('new', NULL,
     '{"height_m":"120","speed_kmh":"110","length_m":"1500","inversions":"3","material":"steel",'
-    || '"park_location":{"city":"Luna Park","lat":null,"lng":null}}'),
+    || '"park_location":{"city":"Luna Park","lat":null,"lng":null}}')::jsonb),
   true,
   'park_location null coordinates count as absent'
 );
@@ -246,7 +246,7 @@ SELECT is(
 -- fails the allowlist.
 SELECT is(
   public.submission_payload_valid('new', NULL,
-    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"nickname":null}'),
+    '{"height_m":null,"speed_kmh":null,"length_m":null,"inversions":null,"material":null,"nickname":null}')::jsonb),
   false,
   'unknown key riding as JSON null still fails'
 );
