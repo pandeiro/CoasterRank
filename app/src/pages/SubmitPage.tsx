@@ -120,23 +120,31 @@ export default function SubmitPage() {
       return typeof raw === 'string' ? raw : ''
     }
 
+    const picks = serializeManufacturerPicks(selectedLineage)
     const suggested_fields: SuggestedFields = {
       height_m: parseOptionalNumber(text('height')),
       speed_kmh: parseOptionalNumber(text('speed')),
       length_m: parseOptionalNumber(text('length')),
       inversions: parseOptionalNumber(text('inversions')),
       material: (formData.get('material') as SuggestedFields['material']) || null,
-      ...serializeManufacturerPicks(selectedLineage),
       status: (formData.get('status') as SuggestedFields['status']) || null,
       model: text('model').trim() || null,
       type: text('type').trim() || null,
       opening_date: text('opening_date') || null,
     }
+    // Empty manufacturer/location keys are OMITTED rather than sent as JSON
+    // nulls. The DB payload guard used to reject the explicit-null shape
+    // outright (#267) — and absent keys are what the validator means by
+    // "empty" anyway, so the wire form matches the semantics on both sides.
+    if (picks.manufacturer_ids) suggested_fields.manufacturer_ids = picks.manufacturer_ids
+    if (picks.proposed_manufacturers) {
+      suggested_fields.proposed_manufacturers = picks.proposed_manufacturers
+    }
     const coaster_name = text('coaster_name').trim()
     const park_name = selectedPark ? selectedPark.name : text('park_name').trim()
     const park_id = selectedPark?.id ?? null
-    // Location metadata only applies to a park that does not exist yet; the
-    // key is always present (null = absent) for a uniform payload shape.
+    // Location metadata only applies to a park that does not exist yet
+    // (park_id null); the key rides only when there is actually a location.
     const parkLocation: ParkLocationInput = {
       city: text('park_city'),
       region: text('park_region'),
@@ -144,7 +152,8 @@ export default function SubmitPage() {
       lat: text('park_lat'),
       lng: text('park_lng'),
     }
-    suggested_fields.park_location = park_id ? null : serializeParkLocation(parkLocation)
+    const location = park_id ? null : serializeParkLocation(parkLocation)
+    if (location) suggested_fields.park_location = location
     const note = text('note').trim() || null
 
     // Schema gate: invalid data never leaves the form, so it can never
