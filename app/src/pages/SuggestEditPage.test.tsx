@@ -210,6 +210,25 @@ describe('SuggestEditPage', () => {
     expect(submitEditSuggestion).not.toHaveBeenCalled()
   })
 
+  it('shows a friendly toast for a known constraint error', async () => {
+    const user = userEvent.setup()
+    // PostgrestError shape — the raw message is cryptic, the friendly text is
+    // not (see #267 for how users first hit this class of error).
+    vi.mocked(submitEditSuggestion).mockRejectedValue({
+      code: '23514',
+      message:
+        'new row for relation "coaster_submissions" violates check constraint "coaster_submissions_note_check"',
+    })
+    renderPage()
+    const height = await screen.findByLabelText(/height \(m\)/i)
+    await user.clear(height)
+    await user.type(height, '120')
+    await user.click(screen.getByRole('button', { name: /suggest edit/i }))
+
+    expect(await screen.findByText(/note must be 1–2000 characters/i)).toBeInTheDocument()
+    expect(screen.queryByText(/violates check constraint/i)).not.toBeInTheDocument()
+  })
+
   it('shows the email gate when not confirmed', async () => {
     vi.mocked(useAuth).mockReturnValue({
       user: { id: 'u1', email: 'test@example.com' },
